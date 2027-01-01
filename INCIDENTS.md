@@ -91,8 +91,8 @@ Everything was reproduced and tested on a laptop. We had no access to production
 ## Checks at the end
 
 - We removed each fix from the final code, one bug at a time. The tests for that bug failed each time.
-- In a fresh clone, install, seed and build worked and all 25 tests passed when run with `node --test "test/*.test.js"`.
-- `npm test`, as written in the README, does not work on Node 22.13.1. It treats the `test/` folder as a file and stops. It did this before our changes, and we have not fixed it.
+- In a fresh clone, install, seed and build worked and all 25 tests passed.
+- `npm test` did not work on Node 22.13.1, even before our changes. It treated the `test/` folder as a file and stopped. Until the end we ran the test files by name, then changed the command in `package.json` to `node --test "test/*.test.js"`.
 
 ## Before deploying
 
