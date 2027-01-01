@@ -15,12 +15,15 @@ test('morning summary includes leads that arrive just after midnight IST', async
   insert.run('1 Jan 11:59 PM', '2027-01-01T18:29:59.999Z');
   insert.run('2 Jan 12:00 AM', '2027-01-01T18:30:00.000Z');
 
-  const res = await t.request('/api/internal/digest', { method: 'POST' });
+  await t.request('/api/internal/digest', { method: 'POST' });
+  const email = t.db.prepare('SELECT subject, body FROM outbox').get();
   await t.close();
 
-  assert.equal(res.body.date, '2027-01-01');
-  assert.deepEqual(
-    res.body.leads.map((l) => l.name),
-    ['1 Jan 12:00 AM', '1 Jan 12:30 AM', '1 Jan 11:59 PM'],
-  );
+  assert.equal(email.subject, 'Lead summary for 2027-01-01');
+  assert.deepEqual(email.body.split('\n'), [
+    '3 new leads on 2027-01-01:',
+    '- 1 Jan 12:00 AM (a@mail.example), sales',
+    '- 1 Jan 12:30 AM (a@mail.example), sales',
+    '- 1 Jan 11:59 PM (a@mail.example), sales',
+  ]);
 });
