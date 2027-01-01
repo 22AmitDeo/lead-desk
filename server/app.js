@@ -43,17 +43,32 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     }
     const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-    await mailer.send({
-      to: email,
-      subject: 'Thanks for your enquiry',
-      body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
-    });
-
+    // A repeated submission_id is the same enquiry sent again. The unique index decides,
+    // so this holds even when two copies of the API get the request together.
     const result = db
-      .prepare('INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id ?? null);
+      .prepare(
+        `INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (submission_id) DO NOTHING`,
+      )
+      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id || null);
+    if (result.changes === 0) {
+      const { id } = db.prepare('SELECT id FROM leads WHERE submission_id = ?').get(submission_id);
+      return res.status(201).json({ id });
+    }
 
-    res.status(201).json({ id: Number(result.lastInsertRowid) });
+    const id = Number(result.lastInsertRowid);
+    try {
+      await mailer.send({
+        to: email,
+        subject: 'Thanks for your enquiry',
+        body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
+      });
+    } catch (err) {
+      // The lead is saved, so an error here would only make the sender try again.
+      console.error(`Thank-you email failed for lead ${id}: ${err.message}`);
+    }
+
+    res.status(201).json({ id });
   });
 
   app.get('/api/stats', (req, res) => {

@@ -8,7 +8,11 @@ export default function EnquiryForm() {
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [status, setStatus] = useState('');
 
-  const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // Sending the same form again keeps its id, so it counts once. Edited text is a new enquiry.
+  const update = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    setSubmissionId(crypto.randomUUID());
+  };
 
   async function submit(e) {
     e.preventDefault();
