@@ -108,7 +108,9 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   // Called by the scheduler every morning at 9:00 AM IST.
   app.post('/api/internal/digest', async (req, res) => {
-    res.json(await runDigest(db, mailer, clock()));
+    // The leads go only in the email. This route has no user to check access for.
+    const { date, count } = await runDigest(db, mailer, clock());
+    res.json({ date, count });
   });
 
   return app;
